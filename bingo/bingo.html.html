@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>🎲 Bingo — B I N G O en casillas</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            background: #f0f4f8;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        /* PANTALLA INICIO */
+        #pantalla-inicio {
+            width: 100%;
+            height: 100vh;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            background-image: url("fondo_inicio.jpg");
+            background-size: cover;
+            background-position: center;
+            padding-bottom: 80px;
+        }
+
+        #boton-jugar {
+            padding: 18px 46px;
+            font-size: 28px;
+            color: #fff;
+            border: none;
+            border-radius: 40px;
+            background: linear-gradient(135deg, #ff3366, #ff6600);
+            cursor: pointer;
+        }
+
+        /* PANTALLA JUEGO */
+        #pantalla-juego {
+            display: none;
+            width: 100%;
+            max-width: 980px;
+            margin: 18px auto;
+        }
+
+        .titulo {
+            text-align: center;
+            font-size: 28px;
+            color: #2d3748;
+            margin-bottom: 12px;
+        }
+
+        .contenedor {
+            display: flex;
+            gap: 24px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        /* CARTÓN */
+        .carton-wrap {
+            width: 460px;
+            position: relative;
+            background: #fff;
+            border-radius: 12px;
+            padding: 12px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .carton-img {
+            width: 100%;
+            height: auto;
+            display: block;
+            border-radius: 6px;
+            user-select: none;
+        }
+
+        /* overlay grid: cubrirá el área de la imagen */
+        #overlay-grid {
+            position: absolute;
+            /* los valores left/top/width/height los fija JS según la imagen */
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            grid-template-rows: auto repeat(5, 1fr);
+            /* primera fila = letras B I N G O, luego 5 filas de números */
+            gap: 8px;
+            pointer-events: auto;
+            align-items: center;
+            justify-items: center;
+            padding: 8px;
+            background: transparent;
+        }
+
+        .casilla {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 20px;
+            color: #0f172a;
+            background: rgba(255, 255, 255, 0.88);
+            border-radius: 8px;
+            min-height: 46px;
+            cursor: pointer;
+            user-select: none;
+            transition: transform .12s ease, box-shadow .12s ease, background .12s ease;
+            width: 100%;
+            height: 100%;
+            box-sizing: border-box;
+        }
+
+        .casilla.letter {
+            font-size: 22px;
+            letter-spacing: 6px;
+            font-weight: 900;
+            background: rgba(255, 255, 255, 0.95);
+            cursor: default;
+        }
+
+        .casilla.libre {
+            font-size: 16px;
+            font-weight: 900;
+            color: #111827;
+            background: rgba(255, 255, 255, 0.9);
+            cursor: pointer;
+        }
+
+        .casilla.marcado {
+            background: rgba(34, 197, 94, 0.95);
+            color: white;
+            border-radius: 50%;
+        }
+
+        .casilla:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 18px rgba(0, 0, 0, 0.08);
+        }
+
+        .panel {
+            width: 300px;
+            background: #fff;
+            border-radius: 12px;
+            padding: 14px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            align-items: stretch;
+        }
+
+        .nota {
+            font-size: 14px;
+            color: #374151;
+        }
+
+        @media (max-width:920px) {
+            .carton-wrap {
+                width: 340px;
+            }
+
+            .casilla {
+                min-height: 40px;
+                font-size: 18px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- INICIO -->
+    <div id="pantalla-inicio">
+        <button id="boton-jugar">🎮 EMPEZAR A JUGAR</button>
+    </div>
+
+    <!-- JUEGO -->
+    <div id="pantalla-juego" role="main" aria-live="polite">
+        <h2 class="titulo">🎲 TU BINGO PERSONALIZADO</h2>
+
+        <div class="contenedor">
+            <div class="carton-wrap" id="carton-wrap">
+                <!-- imagen de fondo del cartón -->
+                <img id="carton-img" class="carton-img" src="carton.jpg" alt="Imagen del cartón" />
+
+                <!-- grid overlay (JS establece tamaño/posición para cubrir la imagen) -->
+                <div id="overlay-grid" aria-hidden="false"></div>
+            </div>
+
+            <div class="panel" aria-hidden="false">
+                <div class="nota">Cada letra de "B I N G O" está en la primera fila de casillas.</div>
+                <div class="nota">Pulsa cualquier casilla numérica para marcarla. La casilla central es FREE y viene
+                    marcada.</div>
+                <div class="nota">Si quieres un nuevo cartón, recarga la página o vuelve a pulsar "EMPEZAR A JUGAR".
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const botonJugar = document.getElementById('boton-jugar');
+        const pantallaInicio = document.getElementById('pantalla-inicio');
+        const pantallaJuego = document.getElementById('pantalla-juego');
+        const overlayGrid = document.getElementById('overlay-grid');
+        const cartonImg = document.getElementById('carton-img');
+        const cartonWrap = document.getElementById('carton-wrap');
+
+        function crearCarton() {
+            overlayGrid.innerHTML = '';
+
+            // 1) primera fila: letras B I N G O (5 casillas)
+            const letras = ['B', 'I', 'N', 'G', 'O'];
+            letras.forEach(l => {
+                const cel = document.createElement('div');
+                cel.classList.add('casilla', 'letter');
+                cel.textContent = l;
+                cel.setAttribute('aria-hidden', 'true');
+                overlayGrid.appendChild(cel);
+            });
+
+            // 2) preparar rangos por columna para números
+            const rango = [
+                Array.from({ length: 15 }, (_, i) => i + 1),    // B: 1-15
+                Array.from({ length: 15 }, (_, i) => i + 16),   // I:16-30
+                Array.from({ length: 15 }, (_, i) => i + 31),   // N:31-45
+                Array.from({ length: 15 }, (_, i) => i + 46),   // G:46-60
+                Array.from({ length: 15 }, (_, i) => i + 61)    // O:61-75
+            ];
+
+            // mezclar cada columna y tomar 5 números por columna
+            const seleccionadosPorCol = rango.map(col => {
+                for (let i = col.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [col[i], col[j]] = [col[j], col[i]];
+                }
+                return col.slice(0, 5);
+            });
+
+            // 3) crear 5 filas de números (debajo de la fila de letras)
+            for (let fila = 0; fila < 5; fila++) {
+                for (let col = 0; col < 5; col++) {
+                    const casilla = document.createElement('div');
+                    casilla.classList.add('casilla');
+
+                    // centro libre: la fila central de las 5 filas de números (fila === 2) y columna central col === 2
+                    if (fila === 2 && col === 2) {
+                        casilla.textContent = 'FREE';
+                        casilla.classList.add('libre', 'marcado');
+                        casilla.dataset.numero = 'FREE';
+                        casilla.setAttribute('aria-label', 'Casilla libre');
+                        casilla.addEventListener('click', () => {
+                            // permitir desmarcar/volver a marcar si el usuario quiere
+                            casilla.classList.toggle('marcado');
+                        });
+                    } else {
+                        const numero = seleccionadosPorCol[col][fila];
+                        casilla.textContent = numero;
+                        casilla.dataset.numero = numero;
+                        casilla.setAttribute('role', 'button');
+                        casilla.setAttribute('aria-pressed', 'false');
+                        casilla.addEventListener('click', () => {
+                            casilla.classList.toggle('marcado');
+                            const pressed = casilla.classList.contains('marcado');
+                            casilla.setAttribute('aria-pressed', pressed ? 'true' : 'false');
+                        });
+                    }
+
+                    overlayGrid.appendChild(casilla);
+                }
+            }
+
+            ajustarOverlayALaImagen();
+        }
+
+        // Ajusta overlayGrid para cubrir la imagen (ahora incluye la fila de letras arriba)
+        function ajustarOverlayALaImagen() {
+            const imgRect = cartonImg.getBoundingClientRect();
+            const wrapRect = cartonWrap.getBoundingClientRect();
+
+            // posición relativa dentro del wrapper
+            const topPx = imgRect.top - wrapRect.top; // alinear con la parte superior de la imagen
+            const leftPx = imgRect.left - wrapRect.left;
+
+            overlayGrid.style.left = leftPx + 'px';
+            overlayGrid.style.top = topPx + 'px';
+            overlayGrid.style.width = imgRect.width + 'px';
+            overlayGrid.style.height = imgRect.height + 'px';
+        }
+
+        botonJugar.addEventListener('click', () => {
+            pantallaInicio.style.display = 'none';
+            pantallaJuego.style.display = 'block';
+            crearCarton();
+        });
+
+        // reajustar al cambiar tamaño o al cargar imagen
+        window.addEventListener('resize', ajustarOverlayALaImagen);
+        cartonImg.addEventListener('load', ajustarOverlayALaImagen);
+        if (cartonImg.complete) ajustarOverlayALaImagen();
+    </script>
+</body>
+
+</html>
